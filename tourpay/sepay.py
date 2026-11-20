@@ -8,7 +8,8 @@ Two modes, always labelled:
   MOCK     - no credentials: an offline simulation that feeds IPN-shaped events through the very same verification code.
   SANDBOX  - SEPAY_MERCHANT_ID + SEPAY_SECRET_KEY (+ SEPAY_IPN_SECRET) set: the real checkout form targets pay-sandbox.sepay.vn.
 There is no production switch: the checkout host is a constant, and a 'spsk_live_' secret key is refused at start-up.
-Nothing here has been run against the real SePay sandbox yet (no test credentials were available); see README."""
+Official SePay sandbox: a plain BANK_TRANSFER 500,000 VND order and its IPN were verified on 2026-11-20 (docs/evidence/sepay-official-sandbox-20261120.json).
+NAPAS_BANK_TRANSFER only produced a sandbox VietQRGlobal QR; cross-border wallet scanning and settlement are NOT verified, and nothing here is production-ready."""
 import base64, hashlib, hmac, json, os, re, urllib.parse
 from decimal import Decimal
 

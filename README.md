@@ -18,7 +18,7 @@ Language models are good at understanding messy requests and bad at arithmetic. 
 Requires Python 3.9+ and nothing else (standard library only).
 ```bash
 git clone https://github.com/A-Tao990/tourpay-copilot && cd tourpay-copilot
-python3 -m unittest discover -s tests      # 93 tests, offline
+python3 -m unittest discover -s tests      # 99 tests, offline
 python3 -m tourpay                          # open http://localhost:8080
 ```
 Without credentials the app runs in **mock PayPal + built-in rules** mode (clearly labelled in the page header). On the page, send `3 x 45k + 80k, pay in USD`, open the mock approval link, then say `confirm payment`, `status`, `refund` (it only shows a summary) followed by `confirm refund` (中文：`退款` → `确认退款`；Tiếng Việt: `hoàn tiền` → `xác nhận hoàn tiền`), or look at the merchant dashboard. Messages that merely mention refunding ("please don't refund", `不要退款`, "what is your refund policy?") never refund anything.
@@ -28,7 +28,7 @@ A Vietnamese homestay takes a **500,000 VND deposit**. The merchant opens each d
 
 **Run it (no accounts, keys or network needed; Python 3.9+, standard library only):**
 ```bash
-python3 -m unittest discover -s tests          # 93 tests
+python3 -m unittest discover -s tests          # 99 tests
 python3 -m tourpay                              # http://localhost:8080  (badges: PayPal: MOCK, SePay: MOCK (simulated))
 python3 scripts/demo_dual_channel.py            # the whole scenario, scripted, throw-away store; prints the merchant view
 ```
@@ -48,7 +48,8 @@ python3 scripts/demo_dual_channel.py            # the whole scenario, scripted, 
 | Signing function against an independent `openssl` HMAC-SHA256/base64 vector; field order and "skip empty/0" rule from the docs | **verified** (offline test) |
 | IPN verification, settle-once, duplicate / wrong amount / unknown order / bad secret / malformed / concurrency (8 and 16 threads, with a widened race window) / restart persistence / HTTP surface / localhost + tunnel-host guard | **verified** (offline tests; the core guards were also checked by temporarily breaking them and watching the tests fail) |
 | Two-channel flow in the browser and merchant view | **verified** on a real local server (`python3 -m tourpay`), simulated mode, plus `docs/evidence/merchant-view-simulated.png` |
-| Signed checkout form accepted by `pay-sandbox.sepay.vn`; `BANK_TRANSFER` actually showing the VietQR QR; the real IPN body/headers matching the documented shape; SePay IPN retry behaviour; whether the sandbox accepts localhost return URLs | **PENDING official-sandbox check**: no dedicated sandbox test credentials were available or approved, so nothing was sent to SePay. Mapping `BANK_TRANSFER` = VietQR is my reading of the docs, not confirmed. |
+| SePay accepted a TourPay-signed 500,000 VND `BANK_TRANSFER` checkout, displayed VietQR, returned to localhost, and delivered an authenticated `ORDER_PAID` IPN (HTTP 200) that changed the order to paid | **Verified in SePay's official sandbox on 2026-11-20** (simulated payment, no actual transfer). [Sanitized evidence](docs/evidence/sepay-official-sandbox-20261120.json). Provider retry behavior was not measured. |
+| `NAPAS_BANK_TRANSFER` | **Only** confirmed that SePay's sandbox generates a VietQRGlobal sandbox QR ([screenshot, QR redacted](docs/evidence/sepay-napas-sandbox-qr-20261120.png)). Cross-border wallet scanning and settlement were **not** verified; this project does **not** claim that a PayPal app can scan a merchant VietQR, and nothing here is production-supported. |
 | Response codes for refused IPNs (401/404/409/422/503) | my design; the docs only say to answer HTTP 200 on success, retry behaviour is undocumented |
 | Vietnamese/Chinese instruction wording | AI-written, needs native review |
 
@@ -88,7 +89,7 @@ The whole project was created during the Submission Period (first commit 2026-10
 Set `DEMO_CAPTIONS=1` to enable a caption bar that a script can drive through `POST /api/caption`. It is off by default and has no effect otherwise.
 
 ## What is tested, and what is not (honest status)
-- Tested (offline, deterministic, 93 tests; the 47 SePay/two-channel ones are described above, the original 46 are:) amount parsing in zh/en/vi, FX maths with `Decimal` (exact, round half up, zero-decimal currencies), hostile inputs (dates, phone numbers, negatives), localhost-only request guards (Host/Origin checks), the full order lifecycle against a built-in **mock** PayPal, refunds, the merchant summary and CSV, multi-language replies, demo limits, a minimum-amount guard, unsupported-currency fallback, the refund/capture guard (negated and question-form messages in zh/en/vi never reach the PayPal client, refunds need a same-order confirmation that expires, a fake model's `refund` intent can only propose; checked by counting calls to a spy mock client), and the **real HTTP server** on an ephemeral port (full flow, 404s, oversized input).
+- Tested (offline, deterministic, 99 tests; the 47 SePay/two-channel ones are described above, 6 are pre-publication regression tests - a PayPal capture counts as paid only when the capture itself is COMPLETED, and `/api/deposit` answers 400 for non-ASCII-digit or overlong amounts - and the original 46 are:) amount parsing in zh/en/vi, FX maths with `Decimal` (exact, round half up, zero-decimal currencies), hostile inputs (dates, phone numbers, negatives), localhost-only request guards (Host/Origin checks), the full order lifecycle against a built-in **mock** PayPal, refunds, the merchant summary and CSV, multi-language replies, demo limits, a minimum-amount guard, unsupported-currency fallback, the refund/capture guard (negated and question-form messages in zh/en/vi never reach the PayPal client, refunds need a same-order confirmation that expires, a fake model's `refund` intent can only propose; checked by counting calls to a spy mock client), and the **real HTTP server** on an ephemeral port (full flow, 404s, oversized input).
 - **Verified against the real PayPal sandbox (2026-10-31):** OAuth, order creation (`PAYER_ACTION_REQUIRED`), buyer approval on the sandbox checkout, automatic capture through the return URL, final status `COMPLETED` with a capture id, and a full refund (`REFUNDED`). The refund in that run used the earlier one-step flow; the new two-step confirmation flow has been tested against the mock only, not re-run on the real sandbox. `scripts/verify_sandbox.py` checks credentials without printing them.
 - **Model-assisted path verified live with Gemini (free tier, 2026-10-31):** Chinese numerals, Vietnamese number words, English number words, pay-vs-quote intent and off-topic refusal; plus offline tests with a fake model, including bad/unsafe model output. Model names go stale (`gemini-2.5-flash` returned 404 for a new account), so `Gemini` tries fallback models on 404/429/503. **Not verified live:** the Claude and OpenAI-compatible HTTP calls (need a key); every model error falls back to the rules brain.
 - Free-tier note: Google may use free-tier prompts to improve its models, so the app only sends the one-line bill message, never personal data.

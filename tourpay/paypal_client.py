@@ -81,7 +81,10 @@ class PayPal:
             return {"id": order_id, "status": "COMPLETED", "capture_id": "MOCKCAP-" + order_id[-6:]}
         d = self._request("POST", "/v2/checkout/orders/%s/capture" % order_id, {}, {**self._auth(), "PayPal-Request-Id": "cap-" + order_id})
         cap = (((d.get("purchase_units") or [{}])[0].get("payments") or {}).get("captures") or [{}])[0]
-        return {"id": d["id"], "status": d["status"], "capture_id": cap.get("id")}
+        status = d["status"]
+        if status == "COMPLETED" and cap.get("status") != "COMPLETED":   # order can be COMPLETED while the capture is PENDING/DECLINED: not money received
+            status = cap.get("status") or "PENDING"
+        return {"id": d["id"], "status": status, "capture_id": cap.get("id")}
 
     def refund(self, capture_id):
         if self.mock:

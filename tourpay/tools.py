@@ -93,8 +93,12 @@ class Tools:
         with self.store.lock:
             if order_id in self.store.orders:
                 o = self.store.orders[order_id]
-                if not o.get("paid_at"): o.update(status=c["status"], capture_id=c.get("capture_id"), paid_at=int(time.time()), paid_via="paypal")
+                if not o.get("paid_at"):
+                    o.update(status=c["status"], capture_id=c.get("capture_id"))
+                    if c["status"] == "COMPLETED": o.update(paid_at=int(time.time()), paid_via="paypal")   # only a finished capture counts as paid
                 self.store.save()
+        if c["status"] != "COMPLETED":                                    # PENDING etc.: not received yet, do not say so
+            return {**c, "text": t("status", lang, oid=order_id, status=c["status"])}
         return {**c, "text": t("captured", lang, oid=order_id, status=c["status"], cap=c.get("capture_id"))}
 
     def refund_preview(self, order_id):

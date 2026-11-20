@@ -130,7 +130,9 @@ def make_handler(pp, tools, agent):
                 return self._send(200, agent.handle(str(data.get("message", ""))[:1000]))
             if self.path == "/api/deposit":
                 amt = data.get("amount_vnd", DEPOSIT_VND)
-                if isinstance(amt, str) and amt.isdigit(): amt = int(amt)
+                if isinstance(amt, str):                                    # plain ASCII digits only ('²', '٥٠٠', 4000-digit strings are 400, never an exception)
+                    if not (amt.isascii() and amt.isdigit() and len(amt) <= 15): return self._send(400, {"error": "amount_vnd must be a whole number of VND"})
+                    amt = int(amt)
                 try: return self._send(200, tools.create_deposit(str(data.get("channel", "")), amt, str(data.get("lang", "en"))))
                 except ValueError as e: return self._send(400, {"error": str(e)})
             if self.path == "/mock/sepay/simulate" and tools.sepay.mock:

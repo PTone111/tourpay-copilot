@@ -1,0 +1,26 @@
+{
+  "verified_at": "2026-11-20T14:10:37+00:00",
+  "environment": "SePay official payment gateway sandbox",
+  "order": {
+    "id": "TP-DEP-9431A750E7",
+    "status": "COMPLETED",
+    "channel": "sepay",
+    "amount_vnd": 500000,
+    "currency": "VND",
+    "mock": false
+  },
+  "callback": {
+    "invoice": "TP-DEP-9431A750E7",
+    "http": 200,
+    "outcome": "accepted",
+    "notification_type": "ORDER_PAID",
+    "amount": "500000",
+    "currency": "VND"
+  },
+  "browser_steps": [
+    "Signed TourPay checkout accepted by pay-sandbox.sepay.vn",
+    "VietQR checkout showed simulated ACMEBank",
+    "Clicked simulated payment and returned to TourPay localhost"
+  ],
+  "payment": "simulated, no actual transfer"
+}
