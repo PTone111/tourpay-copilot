@@ -59,6 +59,54 @@ class CaptureTools(unittest.TestCase):
         tools.capture_payment("ORD1"); o = tools.store.orders["ORD1"]
         self.assertEqual((o["status"], o["paid_via"], o["capture_id"]), ("COMPLETED", "paypal", "CAP123")); self.assertTrue(o["paid_at"])
 
+class StatefulWirePayPal(PayPal):
+    """Non-mock client over canned PayPal Orders v2 JSON: GET order and POST capture both read the mutable fields below
+    (https://developer.paypal.com/api/orders/v2/definitions/order_status/ : an order can be COMPLETED while its capture is PENDING)."""
+    def __init__(self):
+        super().__init__("id", "secret"); self.get_status, self.capture_status = "APPROVED", "PENDING"
+    def _auth(self): return {}
+    def _request(self, method, path, body=None, headers=None):
+        top = "COMPLETED" if method == "POST" else self.get_status
+        d = {"id": "ORD1", "status": top}
+        if top == "COMPLETED": d["purchase_units"] = [{"payments": {"captures": [{"id": "CAP123", "status": self.capture_status}]}}]
+        return d
+
+class GetOrderClient(unittest.TestCase):
+    def test_get_order_applies_the_same_nested_capture_rule(self):
+        pp = StatefulWirePayPal()
+        self.assertEqual(pp.get_order("ORD1")["status"], "APPROVED")
+        pp.get_status = "COMPLETED"
+        for nested in ("PENDING", "DECLINED", "FAILED"):
+            pp.capture_status = nested; self.assertEqual(pp.get_order("ORD1")["status"], nested)
+        pp.capture_status = "COMPLETED"; r = pp.get_order("ORD1"); self.assertEqual((r["status"], r["capture_id"]), ("COMPLETED", "CAP123"))
+
+class StatusQuery(unittest.TestCase):
+    def setUp(self):
+        self.pp = StatefulWirePayPal(); self.tools = CaptureTools.tools_with_approved_order(self, self.pp); self.o = self.tools.store.orders["ORD1"]
+    def test_pending_capture_stays_unpaid_through_status_queries_then_confirms(self):
+        self.tools.capture_payment("ORD1"); self.pp.get_status = "COMPLETED"            # PayPal now says: order COMPLETED, capture PENDING
+        for _ in range(2):
+            r = self.tools.check_payment("ORD1"); self.assertNotEqual(r["status"], "COMPLETED")
+            self.assertNotEqual(self.o["status"], "COMPLETED"); self.assertNotIn("paid_at", self.o)
+            self.assertEqual(self.tools.summary()["all"]["completed"], 0); self.assertIsNone(self.tools.refund_preview("ORD1"))
+        self.pp.capture_status = "COMPLETED"                                              # funds arrive later
+        r = self.tools.check_payment("ORD1"); paid_at = self.o["paid_at"]
+        self.assertEqual((r["status"], self.o["status"], self.o["paid_via"], self.o["capture_id"]), ("COMPLETED", "COMPLETED", "paypal", "CAP123"))
+        self.assertEqual(self.tools.summary()["all"]["completed"], 1); self.assertIsNotNone(self.tools.refund_preview("ORD1"))
+        self.tools.check_payment("ORD1"); self.assertEqual(self.o["paid_at"], paid_at)   # stamped once
+    def test_status_query_alone_can_confirm_an_order_that_was_never_captured_here(self):
+        self.pp.get_status, self.pp.capture_status = "COMPLETED", "COMPLETED"
+        self.tools.check_payment("ORD1"); self.assertEqual((self.o["status"], self.o["capture_id"]), ("COMPLETED", "CAP123")); self.assertTrue(self.o["paid_at"])
+    def test_refunded_order_is_never_rolled_back_by_a_status_query(self):
+        self.o.update(status="REFUNDED", capture_id="CAP123", refund_id="R1", paid_at=5, paid_via="paypal"); self.pp.get_status, self.pp.capture_status = "COMPLETED", "COMPLETED"
+        self.tools.check_payment("ORD1"); self.assertEqual((self.o["status"], self.o["paid_at"]), ("REFUNDED", 5))
+    def test_mock_and_legacy_orders_behave_as_before(self):
+        pp = PayPal("", ""); tools = Tools(pp, Store(os.path.join(tempfile.mkdtemp(), "o.json")), sepay=SePay("", "", ""))
+        o = tools.create_payment(500000, "USD", "d"); pp.mock_approve(o["id"]); tools.capture_payment(o["id"]); rec = tools.store.orders[o["id"]]; paid_at = rec["paid_at"]
+        self.assertEqual(tools.check_payment(o["id"])["status"], "COMPLETED"); self.assertEqual(rec["paid_at"], paid_at); self.assertTrue(rec["capture_id"])
+        legacy = tools.create_payment(500000, "USD", "d"); pp.mock_approve(legacy["id"]); pp._mock_orders[legacy["id"]]["status"] = "COMPLETED"   # completed before paid_at existed
+        tools.check_payment(legacy["id"]); self.assertEqual(tools.store.orders[legacy["id"]]["status"], "COMPLETED")
+
 class DepositAmountHttp(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

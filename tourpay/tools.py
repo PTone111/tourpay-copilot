@@ -76,7 +76,11 @@ class Tools:
         with self.store.lock:
             o = self.store.orders.get(order_id)
             if o and o["status"] != "REFUNDED":          # PayPal still reports a refunded order's ORDER as COMPLETED
-                o["status"] = st["status"]; self.store.save()
+                o["status"] = st["status"]
+                if st["status"] == "COMPLETED":          # a finished capture seen by a status query (e.g. PENDING earlier) counts as paid, once
+                    if st.get("capture_id"): o["capture_id"] = st["capture_id"]
+                    if not o.get("paid_at"): o.update(paid_at=int(time.time()), paid_via="paypal")
+                self.store.save()
             shown = o["status"] if o else st["status"]
         return {"id": order_id, "status": shown, "text": t("status", lang, oid=order_id, status=shown)}
 

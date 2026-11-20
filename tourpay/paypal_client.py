@@ -70,7 +70,19 @@ class PayPal:
             if not o: raise PayPalError("unknown mock order")
             return {"id": o["id"], "status": o["status"]}
         d = self._request("GET", "/v2/checkout/orders/" + order_id, None, self._auth())
-        return {"id": d["id"], "status": d["status"]}
+        status, cap = self._settled_view(d)
+        r = {"id": d["id"], "status": status}
+        if cap.get("id"): r["capture_id"] = cap["id"]
+        return r
+
+    @staticmethod
+    def _settled_view(d):
+        """(status, first capture) for an Orders v2 body. An order can be COMPLETED while its capture is PENDING/DECLINED
+        (https://developer.paypal.com/api/orders/v2/definitions/order_status/), so COMPLETED is reported only when the capture is."""
+        cap = (((d.get("purchase_units") or [{}])[0].get("payments") or {}).get("captures") or [{}])[0]
+        status = d["status"]
+        if status == "COMPLETED" and cap.get("status") != "COMPLETED": status = cap.get("status") or "PENDING"
+        return status, cap
 
     def capture(self, order_id):
         if self.mock:
@@ -80,10 +92,7 @@ class PayPal:
             o["status"] = "COMPLETED"
             return {"id": order_id, "status": "COMPLETED", "capture_id": "MOCKCAP-" + order_id[-6:]}
         d = self._request("POST", "/v2/checkout/orders/%s/capture" % order_id, {}, {**self._auth(), "PayPal-Request-Id": "cap-" + order_id})
-        cap = (((d.get("purchase_units") or [{}])[0].get("payments") or {}).get("captures") or [{}])[0]
-        status = d["status"]
-        if status == "COMPLETED" and cap.get("status") != "COMPLETED":   # order can be COMPLETED while the capture is PENDING/DECLINED: not money received
-            status = cap.get("status") or "PENDING"
+        status, cap = self._settled_view(d)
         return {"id": d["id"], "status": status, "capture_id": cap.get("id")}
 
     def refund(self, capture_id):
