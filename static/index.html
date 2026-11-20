@@ -15,6 +15,13 @@ form{display:flex;gap:8px;margin-top:10px}input{flex:1;padding:10px;border-radiu
 button{padding:9px 14px;border-radius:8px;border:0;background:var(--acc);color:#fff;font:inherit;cursor:pointer}button.s{background:transparent;color:var(--mut);border:1px solid var(--line)}
 .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}a{color:var(--acc)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .note{color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.sim{background:#e0a03033;color:var(--warn);border-color:var(--warn)}.off{background:#2f9e7a33;color:var(--acc);border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}.row label{display:flex;gap:6px;align-items:center}
+select,input[type=number]{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+input[type=number]{flex:none;width:130px}input[type=radio]{flex:none}form.inl{display:block}
+#ins{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+nav a{margin-right:12px}.paid{color:var(--acc);font-weight:700}
 </style></head><body><div id="cap" style="display:none;position:fixed;left:0;right:0;top:0;z-index:9;padding:12px 16px;background:rgba(0,0,0,.88);color:#fff;font:600 19px/1.35 system-ui,sans-serif;text-align:center"></div>
 <main>
 <header><h1>TourPay Copilot <span class="note">AI payment assistant for tourists in Vietnam</span></h1><div class="badges" id="badges"></div></header>
@@ -22,23 +29,48 @@ button{padding:9px 14px;border-radius:8px;border:0;background:var(--acc);color:#
 <form id="f"><input id="q" autocomplete="off" aria-label="Message" placeholder="e.g. 3 x 45k + 80k, pay in USD  /  账单 450,000 越南盾,用美元付  /  tổng 1,2 triệu, thanh toán EUR"><button>Send</button></form>
 <div class="ex" id="ex"></div>
 <p class="note">Sandbox demo: no real money moves. Rates are mid-market; PayPal adds its own spread and fees. Not legal or financial advice.</p></div>
-<div class="card"><b>Merchant dashboard</b> <span class="note" id="dd"></span> <a href="/api/export.csv" class="note">download CSV</a><div id="sum" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px"></div></div>
-<div class="card"><b>Orders</b> <button class="s" id="rf">refresh</button><table id="ot"></table></div>
+<nav class="note"><a href="#deposit">1. Create a deposit order</a><a href="#merchant">2. Merchant view (orders, channels, reconciliation)</a></nav>
+<div class="card" id="deposit"><b>Homestay deposit: pick one payment channel per order</b>
+<p class="note">Each order is paid through exactly one channel and can be settled once. Create two orders to compare both channels. "SIMULATED" = offline demo, no gateway; "OFFICIAL SANDBOX" = the gateway's test environment.</p>
+<div class="row"><label>Amount (VND) <input type="number" id="dv" value="500000" min="1000" step="1000"></label>
+<label><input type="radio" name="ch" value="sepay" checked> SePay VietQR <span class="tag" id="t_sepay"></span></label>
+<label><input type="radio" name="ch" value="paypal"> PayPal <span class="tag" id="t_paypal"></span></label>
+<label>Instructions in <select id="dl"><option value="vi">tiếng Việt</option><option value="zh">中文</option><option value="en">English</option></select></label>
+<button type="button" id="dc">Create deposit order</button></div>
+<div id="dout" style="display:none"><div class="row"><b id="dtitle"></b> <button class="s" data-l="vi" type="button">tiếng Việt</button><button class="s" data-l="zh" type="button">中文</button><button class="s" data-l="en" type="button">English</button></div>
+<div id="ins"></div><div class="row"><button type="button" id="dpay">Open payment page</button><span class="note" id="dnote"></span></div></div></div>
+<div class="card" id="merchant"><b>Merchant dashboard</b> <span class="note" id="dd"></span> <a href="/api/export.csv" class="note">download CSV</a><div id="sum" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px"></div></div>
+<div class="card"><b>Orders</b> <span class="note">(channel, mode and the original VND amount for every order)</span> <button class="s" id="rf">refresh</button><table id="ot"></table></div>
+<div class="card"><b>Gateway events (SePay IPN)</b> <span class="note">accepted / duplicate / rejected notifications; only verified ones change an order</span><table id="ev"></table></div>
 </main><script>
 const $=s=>document.querySelector(s),log=$('#log');
 const EX=['3 x 45k + 80k, pay in USD','账单 450,000 越南盾,用美元付','tổng 1,2 triệu, thanh toán bằng EUR','三杯咖啡每杯四万五，再加一份蛋糕八万，用欧元付','how can I pay in Vietnam?','status','confirm payment','refund','confirm refund'];
 EX.forEach(t=>{const b=document.createElement('button');b.className='s';b.type='button';b.textContent=t;b.onclick=()=>{$('#q').value=t;$('#f').requestSubmit()};$('#ex').append(b)});
 function add(t,c){const d=document.createElement('div');d.className='m '+c;const U='[A-Za-z0-9\\-._~:/?#@!$()*+,;=%]+';const pm=t.match(new RegExp('(https://www\\.sandbox\\.paypal\\.com/'+U+'|/mock/approve'+U+')'));d.innerHTML=t.replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])).replace(/(https:\/\/www\.sandbox\.paypal\.com\/[A-Za-z0-9\-._~:\/?#@!$()*+,;=%]+|\/mock\/[A-Za-z0-9\-._~:\/?#@!$()*+,;=%]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');if(pm&&c==='b'){const b=document.createElement('button');b.type='button';b.textContent='Pay with PayPal (sandbox)';b.style.cssText='display:block;margin-top:8px';b.onclick=()=>{location.href=pm[1]};d.append(b)}log.append(d);log.scrollTop=1e9}
-async function orders(){const o=await (await fetch('/api/orders')).json();$('#ot').innerHTML='<tr><th>Order</th><th>VND</th><th>Charge</th><th>Status</th></tr>'+o.map(x=>`<tr><td>${x.id}</td><td>${x.amount_vnd.toLocaleString()}</td><td>${x.value} ${x.currency}</td><td>${x.status}</td></tr>`).join('')}
+const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CH={paypal:'PayPal',sepay:'SePay VietQR'},tag=m=>`<span class="tag ${m==='SIMULATED'?'sim':'off'}">${E(m)}</span>`,vt=ts=>ts?new Date(ts*1000).toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh'}):'-';
+async function orders(){const o=await (await fetch('/api/orders')).json();$('#ot').innerHTML='<tr><th>Order</th><th>Channel</th><th>Mode</th><th>Original VND</th><th>Charged</th><th>Status</th><th>Paid (VN time)</th></tr>'+o.map(x=>`<tr><td>${E(x.id)}</td><td>${E(CH[x.channel]||x.channel)}</td><td>${tag(x.mode)}</td><td>${x.amount_vnd.toLocaleString()}</td><td>${E(x.value)} ${E(x.currency)}</td><td class="${x.status==='COMPLETED'?'paid':''}">${x.status==='COMPLETED'?'PAID':E(x.status)}${x.paid_via?' via '+E(CH[x.paid_via]||x.paid_via):''}</td><td>${vt(x.paid_at)}</td></tr>`).join('')}
+async function events(){const e=await (await fetch('/api/events')).json();$('#ev').innerHTML='<tr><th>Time (VN)</th><th>Result</th><th>Order</th><th>Amount</th><th>Why</th></tr>'+(e.map(x=>`<tr><td>${vt(x.ts)}</td><td>${E(x.outcome)} (HTTP ${x.http})</td><td>${E(x.invoice||'-')}</td><td>${E(x.amount||'-')} ${E(x.currency||'')}</td><td>${E(x.detail)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">No gateway events yet.</td></tr>')}
 async function summary(){const s=await (await fetch('/api/summary')).json();$('#dd').textContent='(today '+s.date+', '+s.timezone+')';const t=s.today,a=s.all,f=o=>Object.entries(o).map(([k,v])=>v+' '+k).join(', ')||'-';
  const box=(h,v)=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><div class="note">${h}</div><b>${v}</b></div>`;
- $('#sum').innerHTML=box('Orders today',t.orders+' ('+t.completed+' paid, '+t.pending+' pending, '+t.refunded+' refunded)')+box('Collected today (VND)',t.vnd_collected.toLocaleString())+box('Charged today',f(t.collected_by_currency))+box('Refunded today',f(t.refunded_by_currency))+box('All time paid',a.completed+' / '+a.vnd_collected.toLocaleString()+' VND')}
-async function health(){const h=await (await fetch('/api/health')).json();$('#badges').innerHTML=`<span>PayPal: ${h.paypal}</span><span>AI: ${h.brain}</span><span>FX: ${h.fx}</span>`;return h}
+ $('#sum').innerHTML=box('Orders today',t.orders+' ('+t.completed+' paid, '+t.pending+' pending, '+t.refunded+' refunded)')+box('Collected today (VND)',t.vnd_collected.toLocaleString())+box('Charged today',f(t.collected_by_currency))+box('Refunded today',f(t.refunded_by_currency))+box('All time paid',a.completed+' / '+a.vnd_collected.toLocaleString()+' VND')+Object.entries(a.by_channel).map(([c,v])=>box(CH[c]+' (all time)',v.completed+' paid of '+v.orders+' / '+v.vnd_collected.toLocaleString()+' VND')).join('')}
+async function health(){const h=await (await fetch('/api/health')).json();$('#badges').innerHTML=`<span>PayPal: ${h.paypal}</span><span>SePay: ${h.sepay}</span><span>AI: ${h.brain}</span><span>FX: ${h.fx}</span>`;
+ $('#t_paypal').outerHTML=`<span id="t_paypal">${tag(h.paypal.startsWith('MOCK')?'SIMULATED':'OFFICIAL SANDBOX')}</span>`;$('#t_sepay').outerHTML=`<span id="t_sepay">${tag(h.sepay.startsWith('MOCK')?'SIMULATED':'OFFICIAL SANDBOX')}</span>`;return h}
+let dep=null;
+function showIns(l){if(!dep)return;$('#ins').textContent=dep.instructions[l];document.querySelectorAll('#dout [data-l]').forEach(b=>b.style.outline=b.dataset.l===l?'2px solid var(--acc)':'none')}
+document.querySelectorAll('#dout [data-l]').forEach(b=>b.onclick=()=>showIns(b.dataset.l));
+$('#dc').onclick=async()=>{const ch=document.querySelector('input[name=ch]:checked').value,l=$('#dl').value;
+ const r=await fetch('/api/deposit',{method:'POST',body:JSON.stringify({channel:ch,lang:l,amount_vnd:$('#dv').value})}),d=await r.json();
+ if(!r.ok){alert(d.error||'error');return}
+ dep=d;$('#dout').style.display='block';$('#dtitle').textContent='Order '+d.id+' - '+(CH[d.channel])+' - '+d.amount_vnd.toLocaleString()+' VND';
+ $('#dnote').textContent=d.mode==='SIMULATED'?'Simulated page: no gateway is contacted.':'Opens the gateway\'s official sandbox.';
+ $('#dpay').onclick=()=>{location.href=d.pay_url};showIns(l);orders();summary();events()};
 $('#f').onsubmit=async e=>{e.preventDefault();const t=$('#q').value.trim();if(!t)return;add(t,'u');$('#q').value='';
- const r=await (await fetch('/api/chat',{method:'POST',body:JSON.stringify({message:t})})).json();add(r.reply,'b');orders();summary()};
-$('#rf').onclick=orders;
+ const r=await (await fetch('/api/chat',{method:'POST',body:JSON.stringify({message:t})})).json();add(r.reply,'b');orders();summary();events()};
+$('#rf').onclick=()=>{orders();summary();events()};
 const p=new URLSearchParams(location.search);add('Hi! Tell me an amount in VND and the currency you want to pay in. I speak 中文 / English / Tiếng Việt.','b');
 if(p.get('paid'))add('PayPal returned for order '+p.get('paid')+'. Say "status" to check it.','b');
+if(p.get('sepay_return'))add('Back from the SePay page for order '+p.get('sepay_return')+'. This page does not confirm payment: the order turns PAID only after SePay\'s IPN notification passes verification. Check the Merchant view below.','b');
 if(p.get('cancelled'))add('Payment cancelled, nothing was charged. The order stays open; say "status" to check it, or send a new amount. / 已取消付款，未扣款。 / Đã hủy thanh toán, chưa bị trừ tiền.','b');
-health().then(h=>{if(h&&h.captions)setInterval(async()=>{try{const c=await (await fetch('/api/caption')).json();const e=$('#cap');e.textContent=c.text;e.style.display=c.text?'block':'none'}catch(_){}},400)});orders();summary();
+health().then(h=>{if(h&&h.captions)setInterval(async()=>{try{const c=await (await fetch('/api/caption')).json();const e=$('#cap');e.textContent=c.text;e.style.display=c.text?'block':'none'}catch(_){}},400)});orders();summary();events();setInterval(()=>{orders();summary();events()},4000);
 </script></body></html>

@@ -67,6 +67,23 @@ T = {
   "en": "That amount is above the demo limit ({limit} VND).", "zh": "金额超过演示上限（{limit} 越南盾）。", "vi": "Số tiền vượt quá giới hạn demo ({limit} VND)."},
  "error": {
   "en": "Sorry, something went wrong: {err}", "zh": "抱歉，出错了：{err}", "vi": "Xin lỗi, đã xảy ra lỗi: {err}"},
+ "mode_sim": {
+  "en": "SIMULATED (offline demo, no gateway involved)", "zh": "模拟（离线演示，未连接网关）", "vi": "MÔ PHỎNG (demo ngoại tuyến, không kết nối cổng thanh toán)"},
+ "mode_real": {
+  "en": "OFFICIAL SANDBOX ({ch} test environment)", "zh": "官方沙盒（{ch} 测试环境）", "vi": "SANDBOX CHÍNH THỨC (môi trường thử nghiệm {ch})"},
+ "deposit_sepay": {
+  "en": "Homestay deposit {vnd} VND - order {oid}. Channel: SePay VietQR [{mode}]. Open the payment page, scan the VietQR code with your banking app and pay exactly {vnd} VND. The order counts as paid only when the payment gateway notifies us (IPN); the page you come back to does not confirm it. Test environment: no real money moves.",
+  "zh": "民宿订金 {vnd} 越南盾，订单 {oid}。通道：SePay VietQR【{mode}】。打开付款页，用银行 App 扫描 VietQR 二维码，准确支付 {vnd} 越南盾。只有支付网关通知（IPN）到达后订单才算已付；付款后跳回的页面不代表已确认。测试环境，不会发生真实扣款。",
+  "vi": "Đặt cọc homestay {vnd} VND - mã đơn {oid}. Kênh: SePay VietQR [{mode}]. Mở trang thanh toán, quét mã VietQR bằng ứng dụng ngân hàng và chuyển đúng {vnd} VND. Đơn chỉ được tính là đã thanh toán khi cổng thanh toán gửi thông báo (IPN); trang bạn quay lại không xác nhận thanh toán. Môi trường thử nghiệm: không có tiền thật."},
+ "deposit_paypal": {
+  "en": "Homestay deposit {vnd} VND - order {oid}. Channel: PayPal [{mode}]. PayPal cannot settle in VND, so you pay the converted amount {value} {cur}; the merchant keeps the original {vnd} VND on record. Open the PayPal page and approve; you are brought back here and the payment is captured. Test environment: no real money moves.",
+  "zh": "民宿订金 {vnd} 越南盾，订单 {oid}。通道：PayPal【{mode}】。PayPal 无法以越南盾结算，所以你支付折算后的 {value} {cur}；商家账上仍记录原始 {vnd} 越南盾。打开 PayPal 页面确认付款，返回后即完成收款。测试环境，不会发生真实扣款。",
+  "vi": "Đặt cọc homestay {vnd} VND - mã đơn {oid}. Kênh: PayPal [{mode}]. PayPal không thanh toán bằng VND nên bạn trả số tiền quy đổi {value} {cur}; chủ nhà vẫn ghi nhận số gốc {vnd} VND. Mở trang PayPal và xác nhận; bạn được đưa về đây và khoản thanh toán được ghi nhận. Môi trường thử nghiệm: không có tiền thật."},
+ "not_paypal": {
+  "en": "Order {oid} is not a PayPal order, so it cannot be captured or refunded here.", "zh": "订单 {oid} 不是 PayPal 订单，无法在此确认收款或退款。",
+  "vi": "Đơn {oid} không phải đơn PayPal nên không thể ghi nhận hoặc hoàn tiền ở đây."},
+ "already_paid": {
+  "en": "Order {oid} is already paid; nothing was captured again.", "zh": "订单 {oid} 已经付款，没有重复收款。", "vi": "Đơn {oid} đã được thanh toán; không ghi nhận lần nữa."},
  "receipt": {
   "en": "RECEIPT (SANDBOX - no real money)\nOrder: {oid}\nItems total: {vnd} VND\nCharged: {value} {cur}\nStatus: {status}\nRate: 1 {cur} = {rate} VND ({src})",
   "zh": "收据（沙盒，非真实资金）\n订单：{oid}\n合计：{vnd} 越南盾\n收款：{value} {cur}\n状态：{status}\n汇率：1 {cur} = {rate} 越南盾（{src}）",
