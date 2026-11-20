@@ -98,6 +98,18 @@ class Deposits(unittest.TestCase):
                 self.assertIn(name, ins[lang]); self.assertIn("500,000", ins[lang]); self.assertIn(mark, ins[lang])
         self.assertIn("Đặt cọc", tools.create_deposit("sepay", 500000, "vi")["instructions"]["vi"])
         self.assertIn("订金", tools.create_deposit("sepay", 500000, "zh")["instructions"]["zh"])
+    def test_simulated_sepay_instructions_say_click_simulated_payment_not_scan_with_a_bank_app(self):
+        _, _, tools = make()
+        ins = tools.create_deposit("sepay", 500000, "vi")["instructions"]
+        for lang, click in (("vi", "bấm"), ("zh", "点击"), ("en", "click")):
+            self.assertIn(click, ins[lang]); self.assertIn("Pay exactly 500,000 VND", ins[lang])
+            for bad in ("quét mã VietQR", "扫描", "scan the VietQR", "banking app and pay", "用银行 App 扫"): self.assertNotIn(bad, ins[lang])
+    def test_official_sandbox_sepay_instructions_follow_the_test_page_only(self):
+        _, _, tools = make(SePay(**REAL))
+        ins = tools.create_deposit("sepay", 500000, "vi")["instructions"]
+        for lang, mark in (("vi", "trang thử nghiệm sandbox"), ("zh", "沙盒测试页"), ("en", "sandbox test page")):
+            self.assertIn(mark, ins[lang]); self.assertNotIn("Pay exactly", ins[lang])
+            for bad in ("quét mã VietQR", "扫描", "scan the VietQR", "banking app and pay"): self.assertNotIn(bad, ins[lang])
     def test_real_sandbox_instructions_say_official_sandbox_not_simulated(self):
         _, _, tools = make(SePay(**REAL))
         ins = tools.create_deposit("sepay", 500000, "en")["instructions"]["en"]
@@ -300,6 +312,7 @@ class HttpSurface(unittest.TestCase):
         self.assertEqual(self.req("GET", "/sepay/checkout?id=whatever")[0], 404)            # mock mode: no official checkout form
     def test_ui_exposes_merchant_view_both_channels_and_sample_instructions(self):
         _, html = self.req("GET", "/")
+        self.assertNotIn("Collected today", html); self.assertIn("Paid orders, original VND", html); self.assertIn("Actually charged", html)
         for needle in ("id=\"merchant\"", "SePay VietQR", "PayPal", "/api/deposit", "tiếng Việt", "中文", "English", "Channel"):
             self.assertIn(needle, html)
 

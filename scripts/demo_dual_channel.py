@@ -38,7 +38,7 @@ print("   %-18s %-13s %-9s %12s %-12s %s" % ("order", "channel", "mode", "origin
 for o in reversed(call("/api/orders")[1]):
     print("   %-18s %-13s %-9s %12s %-12s %s" % (o["id"], o["channel"], o["mode"], "{:,}".format(o["amount_vnd"]), o["value"] + " " + o["currency"], o["status"]))
 s = call("/api/summary")[1]["all"]
-print("   paid orders: %d, VND collected: %s, by channel: %s" % (s["completed"], "{:,}".format(s["vnd_collected"]), s["by_channel"]))
+print("   paid orders: %d, original VND of paid orders: %s, by channel (original VND, field vnd_collected): %s" % (s["completed"], "{:,}".format(s["vnd_collected"]), s["by_channel"]))
 print("\n[6] gateway event log (newest first):")
 for e in call("/api/events")[1]: print("   HTTP %s %-16s %s" % (e["http"], e["outcome"], e["detail"]))
 srv.shutdown()

@@ -165,7 +165,7 @@ class Tools:
     # ---- deposits: the same business scenario on either channel
     def _instructions(self, rec):
         mode = {l: (t("mode_sim", l) if rec["mock"] else t("mode_real", l, ch="SePay" if rec["channel"] == "sepay" else "PayPal")) for l in ("vi", "zh", "en")}
-        key = "deposit_sepay" if rec["channel"] == "sepay" else "deposit_paypal"
+        key = ("deposit_sepay_sim" if rec["mock"] else "deposit_sepay_real") if rec["channel"] == "sepay" else "deposit_paypal"
         return {l: t(key, l, vnd="{:,}".format(rec["amount_vnd"]), oid=rec["id"], mode=mode[l], value=rec["value"], cur=rec["currency"]) for l in ("vi", "zh", "en")}
 
     def create_deposit(self, channel, amount_vnd=DEPOSIT_VND, lang="en"):

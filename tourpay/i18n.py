@@ -71,10 +71,14 @@ T = {
   "en": "SIMULATED (offline demo, no gateway involved)", "zh": "模拟（离线演示，未连接网关）", "vi": "MÔ PHỎNG (demo ngoại tuyến, không kết nối cổng thanh toán)"},
  "mode_real": {
   "en": "OFFICIAL SANDBOX ({ch} test environment)", "zh": "官方沙盒（{ch} 测试环境）", "vi": "SANDBOX CHÍNH THỨC (môi trường thử nghiệm {ch})"},
- "deposit_sepay": {
-  "en": "Homestay deposit {vnd} VND - order {oid}. Channel: SePay VietQR [{mode}]. Open the payment page, scan the VietQR code with your banking app and pay exactly {vnd} VND. The order counts as paid only when the payment gateway notifies us (IPN); the page you come back to does not confirm it. Test environment: no real money moves.",
-  "zh": "民宿订金 {vnd} 越南盾，订单 {oid}。通道：SePay VietQR【{mode}】。打开付款页，用银行 App 扫描 VietQR 二维码，准确支付 {vnd} 越南盾。只有支付网关通知（IPN）到达后订单才算已付；付款后跳回的页面不代表已确认。测试环境，不会发生真实扣款。",
-  "vi": "Đặt cọc homestay {vnd} VND - mã đơn {oid}. Kênh: SePay VietQR [{mode}]. Mở trang thanh toán, quét mã VietQR bằng ứng dụng ngân hàng và chuyển đúng {vnd} VND. Đơn chỉ được tính là đã thanh toán khi cổng thanh toán gửi thông báo (IPN); trang bạn quay lại không xác nhận thanh toán. Môi trường thử nghiệm: không có tiền thật."},
+ "deposit_sepay_sim": {
+  "en": "Homestay deposit {vnd} VND - order {oid}. Channel: SePay VietQR [{mode}]. This is an offline simulation: open the simulated payment page and click 'Pay exactly {vnd} VND'. The order counts as paid only when the simulated gateway notification (IPN) passes verification; the page you return to does not confirm it. No real money moves.",
+  "zh": "民宿订金 {vnd} 越南盾，订单 {oid}。通道：SePay VietQR【{mode}】。这是离线模拟：打开模拟付款页，点击“Pay exactly {vnd} VND”。只有模拟网关通知（IPN）通过校验后订单才算已付；付款后跳回的页面不代表已确认。不会发生真实扣款。",
+  "vi": "Đặt cọc homestay {vnd} VND - mã đơn {oid}. Kênh: SePay VietQR [{mode}]. Đây là mô phỏng ngoại tuyến: mở trang thanh toán mô phỏng và bấm 'Pay exactly {vnd} VND'. Đơn chỉ được tính là đã thanh toán khi thông báo (IPN) mô phỏng của cổng thanh toán qua bước xác minh; trang bạn quay lại không xác nhận thanh toán. Không có tiền thật."},
+ "deposit_sepay_real": {
+  "en": "Homestay deposit {vnd} VND - order {oid}. Channel: SePay VietQR [{mode}]. Open the payment page and continue to SePay's sandbox, then follow only the steps shown on SePay's sandbox test page. Do not pay with a real bank account or real money. The order counts as paid only when SePay's IPN notification reaches this app and passes verification; the page you return to does not confirm it.",
+  "zh": "民宿订金 {vnd} 越南盾，订单 {oid}。通道：SePay VietQR【{mode}】。打开付款页并继续前往 SePay 沙盒，只按 SePay 沙盒测试页上显示的步骤操作，不要用真实银行账户或真实资金付款。只有 SePay 的 IPN 通知到达本应用并通过校验后订单才算已付；付款后跳回的页面不代表已确认。",
+  "vi": "Đặt cọc homestay {vnd} VND - mã đơn {oid}. Kênh: SePay VietQR [{mode}]. Mở trang thanh toán và tiếp tục sang sandbox của SePay, chỉ làm theo các bước hiển thị trên trang thử nghiệm sandbox của SePay. Không thanh toán bằng tài khoản ngân hàng thật hay tiền thật. Đơn chỉ được tính là đã thanh toán khi thông báo IPN của SePay tới ứng dụng này và qua bước xác minh; trang bạn quay lại không xác nhận thanh toán."},
  "deposit_paypal": {
   "en": "Homestay deposit {vnd} VND - order {oid}. Channel: PayPal [{mode}]. PayPal cannot settle in VND, so you pay the converted amount {value} {cur}; the merchant keeps the original {vnd} VND on record. Open the PayPal page and approve; you are brought back here and the payment is captured. Test environment: no real money moves.",
   "zh": "民宿订金 {vnd} 越南盾，订单 {oid}。通道：PayPal【{mode}】。PayPal 无法以越南盾结算，所以你支付折算后的 {value} {cur}；商家账上仍记录原始 {vnd} 越南盾。打开 PayPal 页面确认付款，返回后即完成收款。测试环境，不会发生真实扣款。",
