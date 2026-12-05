@@ -17,7 +17,7 @@ Language models are good at understanding messy requests and bad at arithmetic. 
 ## Quick start for judges (no accounts or keys needed)
 Requires Python 3.9+ and nothing else (standard library only).
 ```bash
-git clone https://github.com/A-Tao990/tourpay-copilot && cd tourpay-copilot
+git clone https://github.com/PTone111/tourpay-copilot && cd tourpay-copilot
 python3 -m unittest discover -s tests      # 104 tests, offline
 python3 -m tourpay                          # open http://localhost:8080
 ```
